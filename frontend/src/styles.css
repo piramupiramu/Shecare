@@ -1,0 +1,51 @@
+/* SheCare Global Stylesheet */
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow-x: hidden;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background-color: #FFFFFF;
+  color: #1E293B;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Ensure Leaflet tiles render cleanly */
+.leaflet-tile {
+  image-rendering: -webkit-optimize-contrast;
+}
+
+.leaflet-container {
+  font-family: inherit;
+  background: #F8FAFC;
+}
+
+/* Leaflet Attribution custom styling */
+.leaflet-control-attribution {
+  font-size: 8px !important;
+  background: rgba(255, 255, 255, 0.7) !important;
+  backdrop-filter: blur(4px);
+  padding: 1px 6px !important;
+  border-radius: 4px;
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 4px;
+}

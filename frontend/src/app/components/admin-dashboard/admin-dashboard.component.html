@@ -1,0 +1,254 @@
+<div class="admin-container">
+  <!-- Top Header -->
+  <header class="admin-header">
+    <div class="header-left">
+      <span class="admin-shield">🛡️</span>
+      <div>
+        <h2 class="admin-title">SheCare Administrator Portal</h2>
+        <span class="admin-sub">Facility Verification & Governance Panel</span>
+      </div>
+    </div>
+    <button (click)="logout()" class="admin-logout-btn">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+        <polyline points="16 17 21 12 16 7"></polyline>
+        <line x1="21" y1="12" x2="9" y2="12"></line>
+      </svg>
+      <span>Logout</span>
+    </button>
+  </header>
+
+  <!-- Notification Banners -->
+  <div *ngIf="successMessage" class="banner success-banner">
+    <span>✅ {{ successMessage }}</span>
+  </div>
+  <div *ngIf="errorMessage" class="banner error-banner">
+    <span>⚠️ {{ errorMessage }}</span>
+  </div>
+
+  <!-- Admin Tabs -->
+  <div class="admin-tabs-row">
+    <button
+      class="tab-btn"
+      [class.active]="activeTab === 'pending'"
+      (click)="selectTab('pending')">
+      ⏳ Pending Approvals ({{ pendingFacilities.length }})
+    </button>
+    <button
+      class="tab-btn"
+      [class.active]="activeTab === 'approved'"
+      (click)="selectTab('approved')">
+      ✅ Approved Facilities ({{ approvedFacilities.length }})
+    </button>
+    <button
+      class="tab-btn"
+      [class.active]="activeTab === 'owners'"
+      (click)="selectTab('owners')">
+      👥 Facility Owners ({{ ownersList.length }})
+    </button>
+    <button
+      class="tab-btn"
+      [class.active]="activeTab === 'reports'"
+      (click)="selectTab('reports')">
+      📊 Reports & Audit ({{ reportsList.length }})
+    </button>
+  </div>
+
+  <main class="admin-main">
+    <!-- TAB 1: PENDING FACILITIES -->
+    <section *ngIf="activeTab === 'pending'" class="admin-section">
+      <div class="section-head">
+        <h3>Pending Facility Verifications</h3>
+        <p>Review submitted photos, location accuracy, and sanitary services before approving.</p>
+      </div>
+
+      <div *ngIf="isLoading" class="loading-state">
+        <div class="spinner-pink"></div>
+        <span>Loading pending submissions...</span>
+      </div>
+
+      <div *ngIf="!isLoading && pendingFacilities.length === 0" class="empty-state">
+        <span class="empty-icon">🎉</span>
+        <h4>All Clear!</h4>
+        <p>There are currently no pending facility submissions requiring verification.</p>
+      </div>
+
+      <div class="pending-grid">
+        <div *ngFor="let f of pendingFacilities" class="pending-card">
+          <div class="pending-header-row">
+            <div>
+              <span class="pending-category-tag">{{ f.categoryName }}</span>
+              <h4 class="pending-name">{{ f.name }}</h4>
+              <p class="pending-address">📍 {{ f.fullAddress }} • {{ f.city }}</p>
+            </div>
+            <span class="pending-status-badge">PENDING APPROVAL</span>
+          </div>
+
+          <div class="pending-coords-box">
+            <span>Coordinates: <b>{{ f.latitude }}, {{ f.longitude }}</b></span>
+            <span>Operating Hours: <b>{{ f.operatingHours }}</b></span>
+          </div>
+
+          <!-- Services to be approved -->
+          <div class="services-review-box">
+            <span class="services-review-title">Available Services Selected:</span>
+            <div class="services-tags-row">
+              <span *ngFor="let s of f.services" class="service-review-tag">
+                {{ s.name }}: <b>{{ s.status }}</b>
+              </span>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="approval-actions-row">
+            <button
+              (click)="approve(f)"
+              class="approve-btn"
+              [disabled]="isProcessingAction">
+              ✓ Approve & Make Public
+            </button>
+            <button
+              (click)="openRejectModal(f)"
+              class="reject-btn"
+              [disabled]="isProcessingAction">
+              ✕ Reject
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: APPROVED FACILITIES -->
+    <section *ngIf="activeTab === 'approved'" class="admin-section">
+      <div class="section-head">
+        <h3>Active Public Facilities ({{ approvedFacilities.length }})</h3>
+        <p>Facilities currently discoverable on the SheCare live map.</p>
+      </div>
+
+      <div class="approved-table-wrapper">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Facility Name</th>
+              <th>Category</th>
+              <th>City</th>
+              <th>Coordinates</th>
+              <th>Type</th>
+              <th>Last Active</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let f of approvedFacilities">
+              <td><b>{{ f.name }}</b></td>
+              <td>{{ f.categoryName }}</td>
+              <td><span class="city-pill">{{ f.city }}</span></td>
+              <td>{{ f.latitude }}, {{ f.longitude }}</td>
+              <td>
+                <span *ngIf="f.isDemo" class="demo-pill">DEMO DATA</span>
+                <span *ngIf="!f.isDemo" class="live-pill">VERIFIED</span>
+              </td>
+              <td>{{ formatDate(f.updatedAt) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: FACILITY OWNERS -->
+    <section *ngIf="activeTab === 'owners'" class="admin-section">
+      <div class="section-head">
+        <h3>Registered Facility Providers ({{ ownersList.length }})</h3>
+        <p>List of authorized facility owners managing venues across Tamil Nadu.</p>
+      </div>
+
+      <div class="approved-table-wrapper">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Owner Name</th>
+              <th>Username</th>
+              <th>Phone</th>
+              <th>Total Facilities</th>
+              <th>Approved</th>
+              <th>Pending</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let o of ownersList">
+              <td><b>{{ o.full_name }}</b></td>
+              <td>{{ o.username }}</td>
+              <td>{{ o.phone || 'N/A' }}</td>
+              <td>{{ o.total_facilities }}</td>
+              <td><span class="count-green">{{ o.approved_count || 0 }}</span></td>
+              <td><span class="count-amber">{{ o.pending_count || 0 }}</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 4: REPORTS & AUDIT -->
+    <section *ngIf="activeTab === 'reports'" class="admin-section">
+      <div class="section-head">
+        <h3>User Reports & Integrity Monitoring</h3>
+        <p>Reports submitted by women regarding inaccurate availability, cleanliness, or broken dispensers.</p>
+      </div>
+
+      <div *ngIf="reportsList.length === 0" class="empty-state">
+        <p>No issues reported by users. All facility information is verified.</p>
+      </div>
+
+      <div class="reports-list">
+        <div *ngFor="let r of reportsList" class="report-card">
+          <div class="report-head">
+            <span class="report-issue">{{ r.issue_type }}</span>
+            <span class="report-date">{{ formatDate(r.created_at) }}</span>
+          </div>
+          <h4>{{ r.facility_name }} ({{ r.facility_city }})</h4>
+          <p class="report-desc">{{ r.description }}</p>
+          <span class="reported-by">Reported by: {{ r.reporter_name }}</span>
+        </div>
+      </div>
+
+      <!-- Audit Logs -->
+      <div class="audit-section">
+        <h4>Recent Administrative Actions</h4>
+        <div class="audit-logs-list">
+          <div *ngFor="let log of auditLogs" class="audit-row">
+            <span class="audit-action">{{ log.action_type }}</span>
+            <span class="audit-details">{{ log.details }}</span>
+            <span class="audit-time">{{ formatDate(log.created_at) }}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- REJECTION REASON MODAL -->
+  <div *ngIf="selectedFacilityForReject" class="modal-backdrop" (click)="closeRejectModal()">
+    <div class="reject-modal" (click)="$event.stopPropagation()">
+      <h3>Reject Facility Submission</h3>
+      <p class="modal-subtitle">Facility: <b>{{ selectedFacilityForReject.name }}</b></p>
+
+      <div class="form-group">
+        <label>Reason for Rejection *</label>
+        <textarea
+          [(ngModel)]="rejectionReason"
+          rows="3"
+          placeholder="e.g. Inaccurate coordinates, missing photo verification, or hygiene amenities not meeting criteria..."
+          class="reject-textarea"
+          required></textarea>
+      </div>
+
+      <div class="modal-actions">
+        <button (click)="closeRejectModal()" class="cancel-btn">Cancel</button>
+        <button
+          (click)="confirmReject()"
+          class="confirm-reject-btn"
+          [disabled]="isProcessingAction">
+          {{ isProcessingAction ? 'Rejecting...' : 'Confirm Rejection' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

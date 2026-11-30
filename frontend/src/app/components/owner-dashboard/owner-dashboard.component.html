@@ -1,0 +1,318 @@
+<div class="owner-container">
+  <!-- Top Navigation Bar -->
+  <header class="dashboard-header">
+    <div class="header-branding">
+      <span class="owner-badge-icon">🏢</span>
+      <div>
+        <h2 class="header-title">Facility Owner Portal</h2>
+        <span class="owner-subtitle">Welcome, {{ authService.currentUser?.fullName }}</span>
+      </div>
+    </div>
+    <button (click)="logout()" class="owner-logout-btn" title="Logout">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+        <polyline points="16 17 21 12 16 7"></polyline>
+        <line x1="21" y1="12" x2="9" y2="12"></line>
+      </svg>
+      <span>Logout</span>
+    </button>
+  </header>
+
+  <!-- Notification Banners -->
+  <div *ngIf="successMessage" class="banner success-banner">
+    <span>✅ {{ successMessage }}</span>
+  </div>
+  <div *ngIf="errorMessage" class="banner error-banner">
+    <span>⚠️ {{ errorMessage }}</span>
+  </div>
+
+  <!-- Dashboard Navigation Tabs -->
+  <div class="owner-tabs-row">
+    <button
+      class="tab-btn"
+      [class.active]="activeTab === 'my-facilities'"
+      (click)="selectTab('my-facilities')">
+      📋 My Facilities
+    </button>
+    <button
+      class="tab-btn"
+      [class.active]="activeTab === 'add-facility'"
+      (click)="selectTab('add-facility')">
+      ➕ Add Facility
+    </button>
+    <button
+      class="tab-btn"
+      [class.active]="activeTab === 'availability'"
+      (click)="selectTab('availability')">
+      🔄 Daily Availability
+    </button>
+    <button
+      class="tab-btn"
+      [class.active]="activeTab === 'submissions'"
+      (click)="selectTab('submissions')">
+      🏷️ Statuses
+    </button>
+  </div>
+
+  <main class="owner-main-content">
+    <!-- TAB 1: MY FACILITIES -->
+    <section *ngIf="activeTab === 'my-facilities'" class="content-section">
+      <div class="section-title-row">
+        <h3>Managed Facilities ({{ facilities.length }})</h3>
+        <button (click)="selectTab('add-facility')" class="primary-add-btn">+ New Facility</button>
+      </div>
+
+      <div *ngIf="isLoading" class="loading-box">
+        <div class="spinner-pink"></div>
+        <span>Loading your facilities...</span>
+      </div>
+
+      <div *ngIf="!isLoading && facilities.length === 0" class="empty-box">
+        <span class="empty-icon">🏢</span>
+        <h4>No Facilities Registered Yet</h4>
+        <p>Submit your menstrual-friendly facility to help women in your locality find safe, hygienic care.</p>
+        <button (click)="selectTab('add-facility')" class="pink-btn">Add Your First Facility</button>
+      </div>
+
+      <div class="facilities-grid">
+        <div *ngFor="let f of facilities" class="owner-card">
+          <div class="card-image-box">
+            <img [src]="f.primaryPhoto" alt="Facility Image" class="card-img" />
+            <span
+              class="status-chip"
+              [ngClass]="{
+                'status-approved': f.status === 'APPROVED',
+                'status-pending': f.status === 'PENDING',
+                'status-rejected': f.status === 'REJECTED'
+              }">
+              ● {{ f.status }}
+            </span>
+          </div>
+
+          <div class="card-body">
+            <div class="card-head">
+              <h4>{{ f.name }}</h4>
+              <span class="city-tag">{{ f.city }}</span>
+            </div>
+            <p class="address-text">{{ f.fullAddress }}</p>
+
+            <div *ngIf="f.status === 'REJECTED'" class="rejection-box">
+              <span class="reject-title">Admin Rejection Reason:</span>
+              <p class="reject-desc">{{ f.rejectionReason }}</p>
+            </div>
+
+            <!-- Current services -->
+            <div class="services-list-compact">
+              <span *ngFor="let s of f.services" class="service-pill" [ngClass]="'status-' + s.status.toLowerCase().replace(' ', '-')">
+                {{ s.name }}: <b>{{ s.status }}</b>
+              </span>
+            </div>
+
+            <div class="card-actions">
+              <button (click)="selectFacilityForUpdates(f); selectTab('availability')" class="update-avail-btn">
+                Update Availability
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ADD FACILITY -->
+    <section *ngIf="activeTab === 'add-facility'" class="content-section">
+      <div class="form-card">
+        <h3>Register New Menstrual-Care Facility</h3>
+        <p class="form-subtext">All submissions enter <b>PENDING</b> status and become publicly visible once verified by SheCare Admin.</p>
+
+        <form (ngSubmit)="submitNewFacility()" class="add-facility-form">
+          <div class="form-row">
+            <div class="form-field">
+              <label>Facility Name *</label>
+              <input type="text" [(ngModel)]="facilityName" name="facilityName" placeholder="e.g. SheCare Pink Lounge - Gandhipuram" required />
+            </div>
+
+            <div class="form-field">
+              <label>Facility Category *</label>
+              <select [(ngModel)]="selectedCategoryId" name="selectedCategoryId" required>
+                <option *ngFor="let c of categories" [value]="c.id">{{ c.name }}</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-field">
+              <label>Tamil Nadu City *</label>
+              <select [(ngModel)]="city" name="city" (change)="onCityChanged()" required>
+                <option value="Coimbatore">Coimbatore</option>
+                <option value="Chennai">Chennai</option>
+                <option value="Madurai">Madurai</option>
+                <option value="Salem">Salem</option>
+                <option value="Tiruppur">Tiruppur</option>
+                <option value="Erode">Erode</option>
+                <option value="Tiruchirappalli">Tiruchirappalli</option>
+                <option value="Vellore">Vellore</option>
+                <option value="Thanjavur">Thanjavur</option>
+                <option value="Tirunelveli">Tirunelveli</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label>Operating Hours</label>
+              <input type="text" [(ngModel)]="operatingHours" name="operatingHours" placeholder="e.g. 24/7 or 06:00 AM - 10:00 PM" />
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label>Full Address *</label>
+            <textarea [(ngModel)]="fullAddress" name="fullAddress" rows="2" placeholder="Complete street address, landmarks, postal code" required></textarea>
+          </div>
+
+          <!-- GPS Coordinates Picker -->
+          <div class="form-row">
+            <div class="form-field">
+              <label>Latitude *</label>
+              <input type="number" step="0.0001" [(ngModel)]="latitude" name="latitude" required />
+            </div>
+            <div class="form-field">
+              <label>Longitude *</label>
+              <input type="number" step="0.0001" [(ngModel)]="longitude" name="longitude" required />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-field">
+              <label>Contact Phone Number</label>
+              <input type="tel" [(ngModel)]="contactNumber" name="contactNumber" placeholder="+91 94432 10987" />
+            </div>
+            <div class="form-field">
+              <label>Facility Photo URL</label>
+              <input type="url" [(ngModel)]="photoUrl" name="photoUrl" placeholder="https://..." />
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label>Description & Amenities</label>
+            <textarea [(ngModel)]="facilityDesc" name="facilityDesc" rows="2" placeholder="Describe hygiene features, sanitary dispenser model, privacy, incinerator details..."></textarea>
+          </div>
+
+          <!-- Services Available Selection -->
+          <div class="services-selection-box">
+            <label class="services-header-label">Services Available at Facility:</label>
+            <div class="services-checkbox-grid">
+              <div *ngFor="let s of availableServices" class="service-checkbox-card" [class.selected]="s.selected">
+                <label class="checkbox-row">
+                  <input type="checkbox" [(ngModel)]="s.selected" [name]="'service_' + s.id" />
+                  <span class="service-name-text">{{ s.name }}</span>
+                </label>
+                <div *ngIf="s.selected" class="service-status-select-wrap">
+                  <select [(ngModel)]="s.status" [name]="'status_' + s.id" class="mini-status-select">
+                    <option value="Available">Available</option>
+                    <option value="Unavailable">Unavailable</option>
+                    <option value="Temporarily Unavailable">Temporarily Unavailable</option>
+                    <option value="Under Maintenance">Under Maintenance</option>
+                    <option value="Unknown">Unknown</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="submit-facility-btn" [disabled]="isLoading">
+            {{ isLoading ? 'Submitting...' : 'Submit Facility for Admin Approval' }}
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- TAB 3: DAILY AVAILABILITY MANAGEMENT -->
+    <section *ngIf="activeTab === 'availability'" class="content-section">
+      <div class="form-card">
+        <h3>Daily Service Availability Management</h3>
+        <p class="form-subtext">Keep women updated with real-time status changes. Users rely on daily verification.</p>
+
+        <div *ngIf="facilities.length === 0" class="empty-box">
+          <p>Please register and have a facility approved to manage daily availability.</p>
+        </div>
+
+        <div *ngIf="facilities.length > 0" class="availability-editor">
+          <div class="form-field">
+            <label>Select Facility to Update:</label>
+            <select
+              [ngModel]="selectedFacilityForUpdates?.id"
+              (ngModelChange)="onFacilitySelectChange($event)">
+              <option *ngFor="let f of facilities" [value]="f.id">{{ f.name }} ({{ f.city }})</option>
+            </select>
+          </div>
+
+          <div *ngIf="selectedFacilityForUpdates" class="updates-table-wrap">
+            <table class="availability-table">
+              <thead>
+                <tr>
+                  <th>Care Service</th>
+                  <th>Current Availability Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let item of facilityServiceUpdates">
+                  <td class="service-cell">
+                    <b>{{ item.name }}</b>
+                  </td>
+                  <td>
+                    <select [(ngModel)]="item.status" class="status-dropdown">
+                      <option value="Available">🟢 Available</option>
+                      <option value="Unavailable">🔴 Unavailable</option>
+                      <option value="Temporarily Unavailable">🟡 Temporarily Unavailable</option>
+                      <option value="Under Maintenance">🟠 Under Maintenance</option>
+                      <option value="Unknown">⚪ Unknown</option>
+                    </select>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            <button
+              (click)="saveAvailability()"
+              class="save-updates-btn"
+              [disabled]="isSavingAvailability">
+              {{ isSavingAvailability ? 'Saving in Database...' : 'Save Live Availability Updates' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SUBMISSION STATUSES -->
+    <section *ngIf="activeTab === 'submissions'" class="content-section">
+      <div class="form-card">
+        <h3>Verification & Submission Status</h3>
+        <p class="form-subtext">SheCare administrators review each facility to guarantee safety and hygiene standards.</p>
+
+        <div class="submissions-list">
+          <div *ngFor="let f of facilities" class="submission-row">
+            <div class="sub-info">
+              <h4>{{ f.name }}</h4>
+              <p>📍 {{ f.fullAddress }} • {{ f.city }}</p>
+              <span class="sub-date">Registered on: {{ formatDate(f.createdAt) }}</span>
+            </div>
+
+            <div class="sub-status-col">
+              <span
+                class="status-pill"
+                [ngClass]="{
+                  'status-approved': f.status === 'APPROVED',
+                  'status-pending': f.status === 'PENDING',
+                  'status-rejected': f.status === 'REJECTED'
+                }">
+                {{ f.status }}
+              </span>
+
+              <p *ngIf="f.status === 'PENDING'" class="pending-hint">Awaiting Admin Verification</p>
+              <p *ngIf="f.status === 'APPROVED'" class="approved-hint">Active on Public Map</p>
+              <p *ngIf="f.status === 'REJECTED'" class="rejected-hint">Reason: {{ f.rejectionReason }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
